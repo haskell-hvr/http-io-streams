@@ -31,7 +31,7 @@ jobs:
         shell: bash
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - uses: haskell-actions/setup@v2
       id: setup
@@ -46,16 +46,18 @@ jobs:
         echo "PKG_CONFIG_PATH=${PKG_CONFIG_PATH}"
         echo "PKG_CONFIG_PATH=$(brew --prefix)/opt/openssl/lib/pkgconfig" >> "${GITHUB_ENV}"
 
-    - name: Install the brotli library (Windows)
+    - name: Install Brotli and OpenSSL (Windows)
       if: runner.os == 'Windows'
         # Andreas Abel, 2022-02-15 / 2025-01-07:
         # Stack might be packing an old version of MSYS2.
         # To work around certification problems, we update msys2-keyring.
       run: |
         stack exec ${{ env.ARGS }} -- pacman --noconfirm -Sy msys2-keyring
-        stack exec ${{ env.ARGS }} -- pacman --noconfirm -S mingw-w64-x86_64-pkgconf
-        stack exec ${{ env.ARGS }} -- pacman --noconfirm -S mingw-w64-x86_64-brotli
-        stack exec ${{ env.ARGS }} -- pacman --noconfirm -S mingw-w64-x86_64-openssl
+        stack exec ${{ env.ARGS }} -- pacman --noconfirm -S \
+          mingw-w64-clang-x86_64-pkgconf \
+          mingw-w64-clang-x86_64-brotli \
+          mingw-w64-clang-x86_64-openssl
+        stack exec ${{ env.ARGS }} -- pkg-config --modversion libbrotlienc openssl
 
     - name: Install the brotli library (Ubuntu)
       if: runner.os == 'Linux'
@@ -64,7 +66,7 @@ jobs:
         sudo apt-get install libbrotli-dev -qq
 
     - name: Restore cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       id: cache
       env:
         key: ${{ runner.os }}-stack-${{ steps.setup.outputs.stack-version }}-ghc-${{ steps.setup.outputs.ghc-version }}
@@ -89,7 +91,7 @@ jobs:
     #   run:  stack test ${{ env.XARGS }}
 
     - name: Save cache
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       if: always()
       with:
         key: ${{ steps.cache.outputs.cache-primary-key }}

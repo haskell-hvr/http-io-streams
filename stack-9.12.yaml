@@ -1,4 +1,4 @@
-resolver: nightly-2025-08-02
+resolver: lts-25.3
 
 extra-deps:
 - snap-1.1.3.3
